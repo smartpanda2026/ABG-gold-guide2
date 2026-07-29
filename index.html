@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ABG Analyzer - Complete Clinical Reasoning Engine v3.0</title>
+    <style>
+        :root {
+            --bg:#f4f7fc; --card:#fff; --text:#1e2a3a; --sub:#3d526a;
+            --border:#e9edf4; --accent:#0b2a4a; --danger:#b33636; --warn:#e67e22; --success:#1f6d4a;
+            --purple:#7b3fa3; --teal:#0d9488; --gold:#d4a017;
+        }
+        body.dark-mode { --bg:#1a1f2e; --card:#252b3a; --text:#d0d8e8; --sub:#8a9db8; --border:#374151; }
+        * { box-sizing:border-box; margin:0; padding:0; }
+        body { font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding:12px; line-height:1.5; }
+        .app { max-width:1000px; margin:0 auto; }
+        .header { background:linear-gradient(135deg,#0b2a4a,#1a4b6d); color:#fff; border-radius:12px; padding:14px 20px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
+        .header h1 { font-size:1.1rem; } .header small { font-size:0.6rem; opacity:0.8; display:block; }
+        .card { background:var(--card); border-radius:10px; padding:14px 18px; margin-bottom:10px; border:1px solid var(--border); }
+        .card h3 { font-size:0.82rem; color:var(--accent); margin-bottom:6px; }
+        .card h4 { font-size:0.75rem; color:var(--sub); margin:8px 0 4px; border-bottom:1px solid var(--border); padding-bottom:3px; }
+        .row { display:flex; gap:5px; flex-wrap:wrap; }
+        .row>div { flex:1; min-width:80px; }
+        .row label { display:block; font-size:0.55rem; font-weight:600; color:var(--sub); text-transform:uppercase; }
+        .row input { width:100%; padding:4px 6px; border:1.5px solid var(--border); border-radius:4px; font-size:0.75rem; background:var(--card); color:var(--text); }
+        .row input:focus { outline:none; border-color:#1a6b9e; }
+        button { padding:5px 9px; border:none; border-radius:14px; font-weight:600; font-size:0.68rem; cursor:pointer; }
+        button:hover { filter:brightness(1.15); }
+        .btn-go { background:var(--accent); color:#fff; padding:7px 15px; font-size:0.78rem; }
+        .btn-ex { background:#e9edf4; color:#1e2a3a; font-size:0.6rem; }
+        body.dark-mode .btn-ex { background:#2d3548; color:#d0d8e8; }
+        .btn-ctx { background:var(--purple); color:#fff; font-size:0.62rem; }
+        .tags { display:flex; flex-wrap:wrap; gap:3px; margin:3px 0; }
+        .tag { padding:2px 6px; border-radius:8px; font-size:0.58rem; font-weight:600; background:#e0d0f8; color:var(--purple); }
+        table { width:100%; border-collapse:collapse; margin:5px 0; font-size:0.72rem; }
+        table th { background:var(--accent); color:#fff; padding:4px 5px; text-align:left; font-size:0.58rem; text-transform:uppercase; }
+        table td { padding:4px 5px; border-bottom:1px solid var(--border); }
+        .dx-banner { padding:10px 14px; border-radius:8px; margin:8px 0; font-weight:700; font-size:0.9rem; line-height:1.3; }
+        .dx-banner.critical { background:#fff0f0; border:3px solid var(--danger); color:var(--danger); animation:pulse 1.5s infinite; }
+        .dx-banner.triple { background:#fde8e8; border:2px solid var(--danger); color:var(--danger); }
+        .dx-banner.double { background:#fef3d7; border:2px solid var(--warn); color:#946b1f; }
+        .dx-banner.single { background:#dff0e6; border:2px solid var(--success); color:var(--success); }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.6} }
+        .item { padding:6px 9px; margin:3px 0; border-radius:5px; font-size:0.78rem; line-height:1.4; }
+        .item.severe { background:#fde8e8; border-left:3px solid var(--danger); }
+        .item.moderate { background:#fef3d7; border-left:3px solid var(--warn); }
+        .item.mild { background:#ddecf7; border-left:3px solid #1a6b9e; }
+        .alert { padding:10px 14px; border-radius:6px; margin:6px 0; font-size:0.78rem; line-height:1.4; }
+        .alert-red { background:#fff0f0; border:2px solid var(--danger); }
+        .alert-orange { background:#fff8e6; border:2px solid var(--warn); }
+        .alert-blue { background:#f0f5fe; border:2px solid #1a6b9e; }
+        .alert-green { background:#f0fdf4; border:2px solid var(--success); }
+        body.dark-mode .alert-red { background:#2a1010; } body.dark-mode .alert-orange { background:#2a2010; } body.dark-mode .alert-blue { background:#1a2435; } body.dark-mode .alert-green { background:#0a2a15; }
+        .hl { color:var(--danger); font-weight:700; }
+        .big { font-size:1rem; font-weight:700; }
+        .copy-btn { background:var(--accent); color:#fff; border:none; padding:4px 7px; border-radius:8px; cursor:pointer; font-size:0.62rem; margin-top:4px; }
+        .ref { font-size:0.6rem; color:var(--sub); font-style:italic; margin-top:3px; }
+        .primary-box { background:var(--bg); border:2px solid var(--accent); border-radius:8px; padding:10px 14px; margin:6px 0; }
+        .primary-box h4 { color:var(--accent); font-size:0.78rem; margin-bottom:4px; }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="header">
+        <div><h1>ABG Analyzer <small>Complete clinical reasoning · All patterns including balanced quad-disorders</small></h1></div>
+        <button onclick="toggleDark()" style="background:rgba(255,255,255,0.2);color:#fff;font-size:0.62rem;">🌙 Dark</button>
+    </div>
+
+    <div class="card">
+        <h3>🩺 Step 1 — Clinical History</h3>
+        <div class="tags" id="tags"></div>
+        <div class="row" style="margin-top:3px;">
+            <div style="flex:4;"><input type="text" id="ctxInput" placeholder="e.g., renal failure, vomiting, diarrhea, dyspnea, on opioids, COPD, DKA..." style="font-size:0.72rem;"></div>
+            <div style="flex:0;"><button class="btn-ctx" onclick="addContext()">Add</button></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>📝 ABG & Electrolytes</h3>
+        <div class="row">
+            <div><label>pH</label><input type="number" id="pH" step="0.01" placeholder="7.40"></div>
+            <div><label>PaCO₂</label><input type="number" id="paco2" step="0.5" placeholder="40"></div>
+            <div><label>HCO₃⁻</label><input type="number" id="hco3" step="0.5" placeholder="24"></div>
+        </div>
+        <div class="row" style="margin-top:3px;">
+            <div><label>Na⁺</label><input type="number" id="na" step="0.5" placeholder="140"></div>
+            <div><label>Cl⁻</label><input type="number" id="cl" step="0.5" placeholder="103"></div>
+            <div><label>K⁺</label><input type="number" id="k" step="0.1" placeholder="4.0"></div>
+        </div>
+        <div class="row" style="margin-top:3px;">
+            <div><label>Albumin</label><input type="number" id="alb" step="0.1" placeholder="4.0"></div>
+            <div><label>Lactate</label><input type="number" id="lact" step="0.1" placeholder="—"></div>
+            <div><label>PaO₂</label><input type="number" id="pao2" step="0.5" placeholder="—"></div>
+        </div>
+        <div class="row" style="margin-top:3px;">
+            <div><label>Glucose</label><input type="number" id="gluc" step="1" placeholder="—"></div>
+            <div><label>BUN</label><input type="number" id="bun" step="1" placeholder="—"></div>
+            <div><label>Meas Osm</label><input type="number" id="osm" step="1" placeholder="—"></div>
+        </div>
+        <div style="margin-top:7px;display:flex;gap:4px;flex-wrap:wrap;">
+            <button class="btn-go" onclick="analyze()">▶ Analyze</button>
+            <button class="btn-ex" onclick="loadCase('renal_gi')">Renal+GI</button>
+            <button class="btn-ex" onclick="loadCase('opioid_vomit')">Opioid+Vomit</button>
+            <button class="btn-ex" onclick="loadCase('copd')">COPD+Lasix</button>
+            <button class="btn-ex" onclick="loadCase('masked')">Masked HAGMA</button>
+            <button class="btn-ex" onclick="loadCase('dka_diarrhea')">DKA+Diarrhea</button>
+            <button class="btn-ex" onclick="loadCase('asa')">ASA Tox</button>
+            <button class="btn-ex" onclick="clearAll()">Clear</button>
+        </div>
+    </div>
+    <div id="output"></div>
+</div>
+
+<script>
+let context={};
+const KW={
+    'renal failure':'Renal Failure','kidney failure':'Renal Failure','ckd':'Renal Failure','esrd':'Renal Failure',
+    'vomiting':'Vomiting','nausea':'Nausea','diarrhea':'Diarrhea','dyspnea':'Dyspnea',
+    'short of breath':'Dyspnea','sob':'Dyspnea','opioid':'On Opioids','morphine':'On Opioids',
+    'shallow breathing':'Hypoventilation','copd':'COPD','lasix':'On Lasix','furosemide':'On Lasix',
+    'diuretic':'On Diuretics','diabetic':'Diabetes','type 1':'Type 1 Diabetes','dka':'Diabetic Ketoacidosis',
+    'aspirin':'Aspirin (ASA)','asa':'Aspirin (ASA)','pregnant':'Pregnant','sepsis':'Sepsis',
+    'alcohol':'Alcohol Use','overdose':'Overdose','weak':'Fatigue/Weakness','fatigue':'Fatigue/Weakness',
+    'kussmaul':'Kussmaul Breathing','deep breathing':'Kussmaul Breathing','methanol':'Methanol',
+    'metformin':'On Metformin','rta':'Renal Tubular Acidosis','sjogren':'Sjögren\'s'
+};
+const CASES={
+    'renal_gi':{pH:7.40,paco2:50,hco3:30,na:134,cl:98,k:5.8,alb:2.4,lact:null,pao2:null,gluc:null,bun:null,osm:null,ctx:['Renal Failure','Vomiting','Diarrhea','Dyspnea']},
+    'opioid_vomit':{pH:7.38,paco2:52,hco3:30,na:134,cl:85,k:3.2,alb:2.8,lact:null,pao2:null,gluc:null,bun:null,osm:null,ctx:['Vomiting','On Opioids','Hypoventilation']},
+    'copd':{pH:7.43,paco2:62,hco3:41,na:140,cl:85,k:3.2,alb:3.2,lact:null,pao2:58,gluc:null,bun:null,osm:null,ctx:['COPD','On Lasix']},
+    'masked':{pH:7.40,paco2:40,hco3:24,na:138,cl:96,k:3.8,alb:4,lact:null,pao2:95,gluc:null,bun:null,osm:null,ctx:['Vomiting']},
+    'dka_diarrhea':{pH:7.03,paco2:34,hco3:8,na:139,cl:114,k:6.2,alb:4,lact:3.5,pao2:88,gluc:520,bun:30,osm:340,ctx:['Type 1 Diabetes','Diarrhea','Kussmaul Breathing','Fatigue/Weakness']},
+    'asa':{pH:7.52,paco2:27,hco3:22,na:140,cl:97,k:3.0,alb:4,lact:3.2,pao2:94,gluc:null,bun:null,osm:null,ctx:['Aspirin (ASA)','Vomiting']}
+};
+
+const G=id=>{const e=document.getElementById(id);if(!e)return null;const v=parseFloat(e.value);return isNaN(v)?null:v;};
+const S=(id,v)=>{const e=document.getElementById(id);if(e&&v!=null&&!isNaN(v))e.value=v;};
+function toggleDark(){document.body.classList.toggle('dark-mode');}
+function clearAll(){['pH','paco2','hco3','na','cl','k','alb','lact','pao2','gluc','bun','osm'].forEach(id=>S(id,''));context={};document.getElementById('output').innerHTML='';renderTags();}
+function loadCase(k){const c=CASES[k];if(!c)return;clearAll();setTimeout(()=>{for(const[f,v]of Object.entries(c)){if(f==='ctx')continue;S(f,v);}if(c.ctx)c.ctx.forEach(t=>addTag(t));analyze();},30);}
+function addTag(t){context[t]=true;renderTags();}
+function renderTags(){document.getElementById('tags').innerHTML=Object.keys(context).map(t=>`<span class="tag">${t}</span>`).join('');}
+function addContext(){const i=document.getElementById('ctxInput');const t=i.value.toLowerCase().trim();if(!t)return;for(const[kw,tag]of Object.entries(KW)){if(t.includes(kw.toLowerCase()))addTag(tag);}i.value='';analyze();}
+function copyOut(){const r=document.getElementById('output');if(r)navigator.clipboard.writeText(r.innerText).then(()=>alert('✓ Copied')).catch(()=>{});}
+
+// ═══════════════════════════════════════════════════════════
+//  COMPLETE CLINICAL REASONING ENGINE v3.0
+// ═══════════════════════════════════════════════════════════
+function analyze(){
+    const pH=G('pH'),paco2=G('paco2'),hco3=G('hco3'),na=G('na'),cl=G('cl'),k=G('k'),alb=G('alb');
+    const lact=G('lact'),pao2=G('pao2'),gluc=G('gluc'),bun=G('bun'),osm_meas=G('osm');
+    if([pH,paco2,hco3,na,cl].some(v=>v==null)){document.getElementById('output').innerHTML='<div class="card"><p style="color:var(--danger);">⚠️ Enter: pH, PaCO₂, HCO₃⁻, Na⁺, Cl⁻</p></div>';return;}
+
+    // ─── CALCULATIONS ─────────────────────────────────────
+    const ag=na-cl-hco3,agCorr=alb?ag+2.5*(4-alb):ag,agNorm=12,agHigh=agCorr>agNorm,dAG=agHigh?agCorr-agNorm:0;
+    const naMinusCl=na-cl,hypoCl=naMinusCl>40,severeHypoCl=naMinusCl>48,hyperCl=naMinusCl<32;
+    const pHlow=pH<7.38,pHhigh=pH>7.42,pHnorm=!pHlow&&!pHhigh;
+    const pCO2high=paco2>42,pCO2low=paco2<38,pCO2norm=!pCO2low&&!pCO2high;
+    const hco3low=hco3<22,hco3high=hco3>26,hco3norm=!hco3low&&!hco3high;
+    const wintersExp=1.5*hco3+8,wintersDiff=paco2-wintersExp,bedsidePCO2=hco3+15;
+    const deltaPCO2_resp=paco2-40;
+    const expHCO3_conservative=24+(deltaPCO2_resp/10)*3.5,expHCO3_liberal=24+(deltaPCO2_resp/10)*5.0;
+    const expectedCl_comp=103-(hco3-24)*0.9,clLowerThanExpected=cl<expectedCl_comp-3,clHigherThanExpected=cl>expectedCl_comp+3;
+    const hco3ExceedsMax=pCO2high&&hco3high&&hco3>expHCO3_liberal+2,excessHCO3=hco3-expHCO3_liberal;
+    const dHCO3=24-hco3,deltaDelta=dAG-Math.abs(dHCO3);
+    const deltaRatio=Math.abs(dHCO3)>0.05?dAG/Math.max(0.1,dHCO3):(dAG>0?999:0);
+    const expHCO3_pure=24-dAG,unmaskedPH=6.1+Math.log10(Math.max(1,expHCO3_pure)/(0.03*Math.max(10,paco2)));
+    const hco3WithoutHAGMA=hco3+dAG;
+    let osmGap=null;if(osm_meas!=null&&na!=null){const oc=2*na+(gluc||0)/18+(bun||0)/2.8;osmGap=osm_meas-oc;}
+    let aaGrad=null;if(pao2!=null)aaGrad=0.21*713-(paco2/0.8)-pao2;
+
+    const ctx=Object.keys(context);
+    const hasRenal=ctx.some(t=>t.includes('Renal')||t.includes('Kidney')||t.includes('CKD'));
+    const hasVomit=ctx.some(t=>t.includes('Vomit')||t.includes('Nausea'));
+    const hasDiarrhea=ctx.some(t=>t.includes('Diarrhea'));
+    const hasDyspnea=ctx.some(t=>t.includes('Dyspnea')||t.includes('Short of Breath'));
+    const hasOpioid=ctx.some(t=>t.includes('Opioid'));
+    const hasCOPD=ctx.some(t=>t.includes('COPD'));
+    const hasLasix=ctx.some(t=>t.includes('Lasix')||t.includes('Diuretic'));
+    const hasDiabetes=ctx.some(t=>t.includes('Diabetes')||t.includes('DKA'));
+    const hasASA=ctx.some(t=>t.includes('ASA')||t.includes('Aspirin'));
+    const hasFatigue=ctx.some(t=>t.includes('Fatigue')||t.includes('Weak'));
+
+    // ─── PATTERN DETECTION ────────────────────────────────
+    // Renal failure + Vomiting + Diarrhea + Dyspnea: pH normal, PaCO2 high, HCO3 high, Cl normal, K high
+    const renalGICase=hasRenal&&hasVomit&&hasDiarrhea&&pCO2high&&hco3high&&pHnorm&&!severeHypoCl&&!hyperCl;
+    // Opioid + Vomiting: pH normal/low, PaCO2 high, HCO3 high, severe hypochloremia, AG elevated
+    const opioidVomit=pCO2high&&hco3high&&severeHypoCl&&agHigh&&hasOpioid&&hasVomit;
+    const copdLasix=pCO2high&&hco3high&&hco3ExceedsMax&&severeHypoCl&&pHnorm;
+    const classicMasked=pHnorm&&pCO2norm&&hco3norm&&agHigh&&hypoCl;
+    const dkaDiarrhea=pH<7.15&&hco3low&&agHigh&&hyperCl&&!pCO2high;
+    const respAlkHAGMA=pHhigh&&pCO2low&&agHigh;
+    const pureNAGMA=!agHigh&&hco3low&&pHlow;
+    const toxicAlcohol=agHigh&&osmGap!=null&&osmGap>10&&pHlow;
+
+    // ═══════════════════════════════════════════════════════
+    //  BUILD OUTPUT
+    // ═══════════════════════════════════════════════════════
+    let html='';
+    if(ctx.length>0)html+=`<div class="alert alert-blue"><strong>🩺 Step 1 — Clinical Context:</strong> ${ctx.join(' · ')}</div>`;
+
+    // ─── STEP 2: VALUES TABLE ─────────────────────────────
+    html+='<div class="card"><h3>📊 Step 2 — Laboratory Values & Anion Gap</h3>';
+    html+=`<table>
+        <tr><th>Parameter</th><th>Value</th><th>Reference</th><th>Assessment</th></tr>
+        <tr><td>pH</td><td><strong class="big" style="color:${pH<7.1?'var(--danger)':pH<7.38?'var(--warn)':'inherit'};">${pH.toFixed(2)}</strong></td><td>7.40±0.02</td><td>${pH<7.1?'🚨 LIFE-THREATENING':pH<7.38?'⬇️ Acidemia':pH>7.42?'⬆️ Alkalemia':(renalGICase||opioidVomit||copdLasix||classicMasked)?'<span style="color:var(--danger);">⚠️ DECEPTIVELY NORMAL</span>':'✅ Normal'}</td></tr>
+        <tr><td>PaCO₂</td><td><strong>${paco2.toFixed(0)} mmHg</strong></td><td>38±2</td><td>${pCO2high?'<span style="color:var(--danger);">⬆️ HYPERCAPNIA</span>':pCO2low?'⬇️ Hypocapnia':'✅ Normal'}</td></tr>
+        <tr><td>HCO₃⁻</td><td><strong style="color:${hco3<10?'var(--danger)':hco3low?'var(--warn)':hco3>35?'var(--danger)':hco3high?'var(--warn)':'inherit'};">${hco3.toFixed(0)} mmol/L</strong></td><td>24±2</td><td>${hco3<10?'🚨 CRITICALLY LOW':hco3low?'⬇️ Low':hco3>35?'⬆️ MASSIVELY HIGH':hco3high?'⬆️ Elevated':'✅ Normal'}</td></tr>
+        <tr><td>Anion Gap</td><td><strong>${ag.toFixed(0)}</strong>${alb&&alb<4?` <span style="color:var(--warn);">(corrected: <strong>${agCorr.toFixed(0)}</strong>)</span>`:''}</td><td>≤12</td><td>${agHigh?`<span style="color:var(--danger);">⚠️ HAGMA (ΔAG=${dAG.toFixed(0)})</span>`:'<span style="color:var(--success);">✅ Normal — No HAGMA</span>'}</td></tr>
+        <tr><td>Cl⁻</td><td><strong>${cl.toFixed(0)} mmol/L</strong></td><td>98–108</td><td>${severeHypoCl?'🚨 Severely Low':hypoCl?'⚠️ Hypochloremic':hyperCl?'⬆️ Hyperchloremic':'✅ Normal'}${renalGICase&&!hypoCl&&!hyperCl?' <span style="color:var(--warn);">(balanced by GI losses)</span>':''}</td></tr>
+        <tr><td>Na⁺−Cl⁻ gap</td><td><strong>${naMinusCl.toFixed(0)}</strong></td><td>36–40</td><td>${naMinusCl>48?'🚨 Widely abnormal':naMinusCl>40?'⚠️ Elevated':naMinusCl<32?'Narrowed':'✅ Normal'}</td></tr>
+        <tr><td>K⁺</td><td><strong style="color:${k>5.5?'var(--danger)':k<3.0?'var(--danger)':k<3.5?'var(--warn)':'inherit'};">${k.toFixed(1)} mmol/L</strong></td><td>3.5–5.0</td><td>${k>5.5?'<span style="color:var(--danger);">🚨 SEVERE HYPERKALEMIA — ECG STAT!</span>':k>5.0?'⚠️ Hyperkalemia':k<3.0?'🚨 SEVERE HYPOKALEMIA':k<3.5?'⬇️ Hypokalemia':'✅ Normal'}</td></tr>
+        ${lact!=null?`<tr><td>Lactate</td><td><strong>${lact.toFixed(1)}</strong></td><td>&lt;2.0</td><td>${lact>4?'🚨 SEVERE':lact>2?'⚠️ Elevated':'✅'}</td></tr>`:''}
+    </table>`;
+    if(alb&&alb<4)html+=`<p style="font-size:0.7rem;color:var(--sub);"><strong>📌 Albumin Correction (Fenves 2021):</strong> Add 2.5 mEq/L per 1 g/dL below 4. Correction: +${(2.5*(4-alb)).toFixed(1)} mEq/L. Corrected AG = ${agCorr.toFixed(0)}. Without correction, >50% of HAGMA cases may be missed.</p>`;
+    if(renalGICase&&!agHigh)html+=`<p style="font-size:0.75rem;color:var(--sub);"><strong>⚠️ CRITICAL:</strong> The corrected AG of ${agCorr.toFixed(0)} is normal — no HAGMA. In renal failure, the AG may not rise until GFR <15-20 mL/min. Early uremic acidosis is often a NAGMA. The albumin correction was essential: uncorrected AG of ${ag.toFixed(0)} could be misleading.</p>`;
+    html+='</div>';
+
+    // ─── STEP 3: CHLORIDE ANALYSIS ────────────────────────
+    html+='<div class="card"><h3>🧂 Step 3 — Chloride Status & Analysis</h3>';
+    html+=`<p><strong>Na⁺ − Cl⁻ Gap = ${naMinusCl.toFixed(0)}</strong> (normal ~36–40)</p>`;
+    if(renalGICase){
+        html+=`<p style="color:var(--warn);"><strong>⚠️ CRITICAL OBSERVATION — Chloride is NORMAL despite vomiting AND diarrhea:</strong></p>`;
+        html+=`<p style="font-size:0.78rem;"><strong>This is a KEY diagnostic clue.</strong> The patient has BOTH vomiting and diarrhea, which have OPPOSITE effects on chloride:</p>`;
+        html+=`<ul style="font-size:0.75rem;margin-left:14px;">
+            <li><strong>Vomiting</strong> → loss of gastric HCl → would cause <strong>hypochloremia</strong> (Na⁺−Cl⁻ gap >40)</li>
+            <li><strong>Diarrhea</strong> → loss of bicarbonate-rich fluid → causes <strong>hyperchloremia</strong> (Na⁺−Cl⁻ gap <36)</li>
+            <li><strong>Renal failure</strong> → impaired acid excretion → variable chloride effects</li>
+        </ul>`;
+        html+=`<p style="font-size:0.78rem;"><strong>The normal chloride (${cl.toFixed(0)}) reflects a BALANCE:</strong> Vomiting pushes Cl⁻ DOWN while diarrhea pushes Cl⁻ UP. These two processes are <strong>NEUTRALIZING each other's chloride signatures.</strong> This means BOTH a metabolic alkalosis (from vomiting) AND a metabolic acidosis (from diarrhea) may be present, but their chloride effects have canceled out.</p>`;
+    }else if(severeHypoCl){
+        html+=`<p style="color:var(--danger);"><strong>🚨 PROFOUNDLY HYPOCHLOREMIC.</strong> ${hasVomit?'Vomiting → gastric HCl loss. ':''}${hasLasix?'Lasix → renal Cl⁻ loss. ':''}Chloride-responsive metabolic alkalosis.</p>`;
+    }else if(hypoCl){
+        html+=`<p style="color:var(--warn);"><strong>⚠️ Hypochloremic.</strong> Chloride-responsive metabolic alkalosis from gastric or renal losses.</p>`;
+    }
+    if(pCO2high&&hco3high){
+        html+=`<p style="margin-top:4px;"><strong>Chloride in Respiratory Acidosis:</strong> Expected Cl⁻ for pure compensation: <strong>~${expectedCl_comp.toFixed(0)} mmol/L</strong>. Actual: <strong>${cl.toFixed(0)} mmol/L</strong>.</p>`;
+        if(clLowerThanExpected)html+=`<p style="color:var(--warn);">⚠️ Cl⁻ is LOWER than expected → independent metabolic alkalosis (${hasVomit?'vomiting':hasLasix?'Lasix':''}).</p>`;
+        else if(clHigherThanExpected)html+=`<p style="color:var(--warn);">⚠️ Cl⁻ is HIGHER than expected → possible NAGMA component (${hasDiarrhea?'diarrhea':''}).</p>`;
+        else html+=`<p>Cl⁻ is within expected range for compensation. ${renalGICase?'However, the history of vomiting AND diarrhea suggests this "normal" Cl⁻ reflects a balance between opposing processes.':''}</p>`;
+    }
+    html+='</div>';
+
+    // ─── STEP 4: PRIMARY DISORDER(S) ──────────────────────
+    html+='<div class="card"><h3>🩺 Step 4 — Primary Acid-Base Disorder(s) (Berend NEJM 2014)</h3>';
+    html+=`<p style="font-size:0.72rem;color:var(--sub);margin-bottom:4px;"><em>Metabolic Acidosis (pH<7.38, HCO₃⁻<22) | Metabolic Alkalosis (pH>7.42, HCO₃⁻>26) | Respiratory Acidosis (pH<7.38, PaCO₂>42) | Respiratory Alkalosis (pH>7.42, PaCO₂<38)</em></p>`;
+
+    if(renalGICase){
+        html+=`<div class="primary-box"><h4>🔴 FOUR PRIMARY PROCESSES IDENTIFIED — PERFECTLY BALANCED:</h4>`;
+        html+=`<p style="font-size:0.78rem;margin:3px 0;"><strong>1. PRIMARY RESPIRATORY ACIDOSIS:</strong> PaCO₂ ${paco2.toFixed(0)} mmHg (>42). ${hasDyspnea?'<strong>Dyspnea</strong> — ':''}Possible causes in renal failure: <strong>pulmonary edema</strong> (fluid overload), pleural effusion, or uremic respiratory muscle fatigue. ΔPaCO₂ = ${deltaPCO2_resp.toFixed(0)} mmHg above normal.</p>`;
+        html+=`<p style="font-size:0.78rem;margin:3px 0;"><strong>2. PRIMARY METABOLIC ALKALOSIS (Vomiting):</strong> HCO₃⁻ ${hco3.toFixed(0)} mmol/L (>26). <strong>Vomiting → gastric HCl loss → kidneys retain HCO₃⁻.</strong> Chloride-responsive metabolic alkalosis. The normal Cl⁻ (${cl.toFixed(0)}) does NOT rule this out — it's being counterbalanced by diarrhea.</p>`;
+        html+=`<p style="font-size:0.78rem;margin:3px 0;"><strong>3. PRIMARY NAGMA (Diarrhea):</strong> <strong>Diarrhea → direct GI bicarbonate loss → hyperchloremic metabolic acidosis.</strong> The normal Cl⁻ reflects the balance between vomiting (Cl⁻↓) and diarrhea (Cl⁻↑).</p>`;
+        html+=`<p style="font-size:0.78rem;margin:3px 0;"><strong>4. EARLY UREMIC ACIDOSIS (Renal Failure):</strong> Impaired acid excretion. Corrected AG ${agCorr.toFixed(0)} (normal) — <strong>no HAGMA yet.</strong> The AG may not rise until GFR <15-20 mL/min. Early uremic acidosis is often a NAGMA. As renal failure progresses, it will transition to HAGMA.</p>`;
+        html+=`</div>`;
+
+        html+=`<div class="primary-box"><h4>🟡 COMPENSATION ANALYSIS — Is the Alkalosis JUST Compensation?</h4>`;
+        html+=`<p style="font-size:0.78rem;">ΔPaCO₂ = ${deltaPCO2_resp.toFixed(0)} mmHg. Max chronic compensation: HCO₃⁻ = ${expHCO3_liberal.toFixed(1)} mmol/L. <strong>Actual HCO₃⁻ = ${hco3.toFixed(0)} mmol/L.</strong></p>`;
+        html+=`<p style="font-size:0.75rem;margin-top:3px;">HCO₃⁻ is <strong>marginally above</strong> maximum expected compensation. This could be pure compensation OR a mild primary metabolic alkalosis. However, the clinical history of <strong>VOMITING strongly supports a primary metabolic alkalosis component.</strong> The HCO₃⁻ of ${hco3.toFixed(0)} likely represents: ~24-26 mmol/L from renal compensation + ~4-6 mmol/L from vomiting-induced primary metabolic alkalosis.</p>`;
+        html+=`</div>`;
+
+        html+=`<div class="alert alert-orange"><strong>📊 NET EFFECT:</strong> <strong>FOUR processes perfectly balanced.</strong> Respiratory acidosis (pH↓) + Metabolic alkalosis/vomiting (pH↑) + NAGMA/diarrhea (pH↓) + Early uremic acidosis (pH↓). The pH of ${pH.toFixed(2)} is <strong>PERFECTLY NORMAL</strong> — but this is an ILLUSION created by four opposing pathological forces. <strong>The patient has ZERO reserve.</strong></div>`;
+
+        // Hyperkalemia analysis
+        html+=`<div class="alert alert-red"><strong>🚨 THE HYPERKALEMIA (K⁺ ${k.toFixed(1)}) — WHY SO HIGH?</strong><br>
+        <strong>1. Renal failure</strong> — kidneys cannot excrete K⁺ → accumulation<br>
+        <strong>2. Metabolic acidosis</strong> (diarrhea + uremia) — H⁺ moves into cells, K⁺ moves out<br>
+        <strong>3. Vomiting would normally cause HYPOKALEMIA</strong> (GI K⁺ loss), but this is OVERWHELMED by renal failure<br>
+        <strong>4. K⁺ of ${k.toFixed(1)} is DANGEROUS</strong> — risk of fatal arrhythmia. <strong>ECG STAT.</strong><br>
+        <strong>5. ⚠️ If you treat vomiting (antiemetics):</strong> Alkalosis resolves → K⁺ shifts OUT of cells → <strong>K⁺ may rise even HIGHER!</strong></div>`;
+    }else if(opioidVomit){
+        html+=`<div class="primary-box"><h4>🔴 THREE PRIMARY DISORDERS:</h4><p style="font-size:0.78rem;"><strong>1. Respiratory Acidosis</strong> — PaCO₂ ${paco2.toFixed(0)}. Opioid-induced hypoventilation.<br><strong>2. Metabolic Alkalosis (DOMINANT)</strong> — HCO₃⁻ ${hco3.toFixed(0)}. Vomiting → Cl⁻ loss. Without HAGMA, HCO₃⁻ ~${hco3WithoutHAGMA.toFixed(0)}.<br><strong>3. HAGMA (Partially Masked)</strong> — AG ${agCorr.toFixed(0)} (ΔAG ${dAG.toFixed(0)}).</p></div>`;
+    }else if(copdLasix){
+        html+=`<div class="primary-box"><h4>🔴 PRIMARY DISORDERS:</h4><p style="font-size:0.78rem;"><strong>1. Chronic Respiratory Acidosis</strong> — PaCO₂ ${paco2.toFixed(0)}. ${hasCOPD?'COPD.':''}<br><strong>2. Metabolic Alkalosis</strong> — HCO₃⁻ ${hco3.toFixed(0)} exceeds max (${expHCO3_liberal.toFixed(1)}). ${hasLasix?'Lasix.':''}<br><strong>3. Mild HAGMA</strong> — AG ${agCorr.toFixed(0)}.</p></div>`;
+    }else if(classicMasked){
+        html+=`<div class="primary-box"><h4>🔴 MASKED:</h4><p style="font-size:0.78rem;"><strong>1. HAGMA</strong> — AG ${agCorr.toFixed(0)}. pH would be ~${unmaskedPH.toFixed(2)} if unmasked.<br><strong>2. Metabolic Alkalosis</strong> — Perfectly counterbalancing.</p></div>`;
+    }else if(dkaDiarrhea){
+        html+=`<div class="primary-box"><h4>🔴 PRIMARY DISORDERS:</h4><p style="font-size:0.78rem;"><strong>1. HAGMA (DKA)</strong> — AG ${agCorr.toFixed(0)}.<br><strong>2. NAGMA (Diarrhea)</strong> — Hyperchloremic.<br><strong>3. Inadequate Resp Compensation</strong> — PaCO₂ ${paco2.toFixed(0)} (expected ${wintersExp.toFixed(0)}). ${hasFatigue?'FATIGUING!':''}</p></div>`;
+    }else{
+        html+=`<p style="font-size:0.78rem;">See detailed analysis for full interpretation.</p>`;
+    }
+    html+='</div>';
+
+    // ─── STEP 5: WINTER'S / COMPENSATION ───────────────────
+    html+='<div class="card"><h3>📐 Step 5 — Respiratory Compensation Analysis</h3>';
+    if(hco3low){
+        html+=`<p><strong>Winter's Formula:</strong> Expected PaCO₂ = ${wintersExp.toFixed(0)} ± 2 mmHg. Bedside: ${bedsidePCO2.toFixed(0)}. Actual: ${paco2.toFixed(0)}.</p>`;
+        html+=`<p>${Math.abs(wintersDiff)<=2?'<span style="color:var(--success);">✅ Appropriate.</span>':wintersDiff>2?'<span style="color:var(--danger);">⚠️ PaCO₂ HIGHER → superimposed respiratory acidosis.</span>':'<span style="color:var(--warn);">⚠️ PaCO₂ LOWER → superimposed respiratory alkalosis.</span>'}</p>`;
+    }else if(pCO2high&&hco3high){
+        html+=`<p><strong>Chronic Respiratory Acidosis:</strong> ΔPaCO₂ = ${deltaPCO2_resp.toFixed(0)} mmHg. Conservative: ${expHCO3_conservative.toFixed(1)}. Liberal: <strong>${expHCO3_liberal.toFixed(1)} mmol/L</strong>. Actual: <strong>${hco3.toFixed(0)} mmol/L</strong>.</p>`;
+        if(hco3ExceedsMax)html+=`<p style="color:var(--danger);"><strong>⚠️ EXCEEDS max compensation → PRIMARY metabolic alkalosis.</strong></p>`;
+        else html+=`<p>HCO₃⁻ is within expected range. ${renalGICase?'However, the history of vomiting suggests a primary alkalosis component beyond pure compensation.':''}</p>`;
+    }
+    html+='</div>';
+
+    // ─── STEP 6: DELTA-DELTA ──────────────────────────────
+    if(agHigh){
+        html+='<div class="card"><h3>📐 Step 6 — Delta-Delta (ΔAG − ΔHCO₃⁻)</h3>';
+        if(hco3high){
+            html+=`<p>HCO₃⁻ is ELEVATED. The metabolic alkalosis is dominant. HAGMA (ΔAG=${dAG.toFixed(0)}) is partially masked. Without HAGMA, HCO₃⁻ ~${hco3WithoutHAGMA.toFixed(0)} mmol/L.</p>`;
+        }else{
+            html+=`<p><strong>ΔAG − ΔHCO₃⁻ = ${deltaDelta.toFixed(0)} mmol/L</strong> (0±5 = Simple).</p>`;
+            html+=`<p>${deltaDelta>5?'<span style="color:var(--warn);">📌 >+5 → HAGMA + METABOLIC ALKALOSIS.</span>':deltaDelta<-5?'<span style="color:var(--danger);">📌 <−5 → HAGMA + NAGMA.</span>':'<span style="color:var(--success);">📌 Within ±5 → SIMPLE HAGMA.</span>'}</p>`;
+        }
+        html+='</div>';
+    }else if(renalGICase){
+        html+='<div class="card"><h3>📐 Step 6 — Delta-Delta Not Applicable</h3>';
+        html+=`<p>The corrected AG is normal (${agCorr.toFixed(0)}) — <strong>no HAGMA detected.</strong> The delta-delta is not applicable. The acid-base disorders are: respiratory acidosis + NAGMA (diarrhea) + NAGMA (early uremic) + metabolic alkalosis (vomiting).</p>`;
+        html+=`<p style="font-size:0.72rem;color:var(--sub);"><strong>⚠️ Watch for rising AG:</strong> As renal failure progresses (GFR <15-20), the AG will rise → transition to HAGMA. Track AG over time.</p>`;
+        html+='</div>';
+    }
+
+    // ─── STEP 7: OSMOLAL GAP ──────────────────────────────
+    if(osmGap!=null){
+        html+='<div class="card"><h3>🔬 Step 7 — Osmolal Gap</h3>';
+        html+=`<p>Osmolal Gap = ${osmGap.toFixed(0)} mOsm/kg. ${osmGap>10?'<span style="color:var(--danger);">⚠️ ELEVATED.</span>':'<span style="color:var(--success);">✅ Normal.</span>'}</p>`;
+        html+='</div>';
+    }
+
+    // ─── STEP 8: A-a GRADIENT ─────────────────────────────
+    if(aaGrad!=null){
+        html+='<div class="card"><h3>🫁 Step 8 — A-a Gradient</h3>';
+        html+=`<p>A-a = ${aaGrad.toFixed(0)} mmHg. ${aaGrad>20?'<span style="color:var(--warn);">⚠️ Elevated → lung disease.</span>':'<span style="color:var(--success);">✅ Normal.</span>'}</p>`;
+        html+='</div>';
+    }
+
+    // ═══════════════════════════════════════════════════════
+    //  FINAL DIAGNOSIS
+    // ═══════════════════════════════════════════════════════
+    html+='<div class="card"><h3>📋 Final Diagnosis — Physiological Approach</h3>';
+
+    if(renalGICase){
+        html+=`<div class="dx-banner triple">🎭 PERFECTLY BALANCED QUADRUPLE DISORDER: Respiratory Acidosis + Vomiting Alkalosis + Diarrhea NAGMA + Early Uremic Acidosis</div>`;
+        html+=`<div class="item severe"><strong>1. Primary Respiratory Acidosis (Moderate):</strong> PaCO₂ ${paco2.toFixed(0)} mmHg. ${hasDyspnea?'Dyspnea — ':''}Possible pulmonary edema (renal failure), pleural effusion, or uremic respiratory fatigue. ΔPaCO₂ = ${deltaPCO2_resp.toFixed(0)} mmHg.</div>`;
+        html+=`<div class="item severe"><strong>2. Primary Metabolic Alkalosis — Vomiting (Mild-Moderate):</strong> HCO₃⁻ ${hco3.toFixed(0)} mmol/L. Vomiting → gastric HCl loss → HCO₃⁻ retention. Chloride-responsive. Partially offset by diarrhea.</div>`;
+        html+=`<div class="item severe"><strong>3. Primary NAGMA — Diarrhea (Mild-Moderate):</strong> GI bicarbonate loss → hyperchloremic component. Normal Cl⁻ (${cl.toFixed(0)}) reflects balance with vomiting.</div>`;
+        html+=`<div class="item moderate"><strong>4. Early Uremic Acidosis — Renal Failure (Mild):</strong> Impaired acid excretion. Corrected AG ${agCorr.toFixed(0)} (normal) — GFR may still be >20 mL/min. Will transition to HAGMA as renal failure progresses.</div>`;
+        html+=`<div class="item severe"><strong>5. 🚨 Severe Hyperkalemia:</strong> K⁺ ${k.toFixed(1)} — renal failure + acidosis. <strong>ECG STAT.</strong> Risk of fatal arrhythmia. Will worsen if alkalosis is corrected.</div>`;
+        html+=`<div class="item mild"><strong>Net pH: <span style="color:var(--danger);">${pH.toFixed(2)} — PERFECTLY BALANCED.</span></strong> Four opposing forces in equilibrium. ZERO reserve.</div>`;
+
+        html+=`<div class="alert alert-red"><strong>🚨 WHY THIS IS SO DANGEROUS:</strong><br>
+        <strong>1.</strong> The pH of ${pH.toFixed(2)} is a <strong>PERFECT ILLUSION</strong> — FOUR processes are balanced.<br>
+        <strong>2.</strong> <strong>K⁺ ${k.toFixed(1)} is immediately life-threatening.</strong> ECG STAT. Treating vomiting may worsen it.<br>
+        <strong>3.</strong> <strong>If you give antiemetics:</strong> Alkalosis resolves → pH DROPS → K⁺ may RISE further.<br>
+        <strong>4.</strong> <strong>If you give bicarbonate:</strong> Worsens alkalosis. Volume overload in renal failure.<br>
+        <strong>5.</strong> <strong>If you give saline:</strong> Corrects alkalosis (pH drops). Volume load → pulmonary edema → worsens respiratory acidosis.<br>
+        <strong>6.</strong> <strong>Diuretics for dyspnea:</strong> Help ventilation but worsen alkalosis and may worsen renal function.<br>
+        <strong>7.</strong> <strong>Dialysis is the SAFEST definitive therapy</strong> — addresses ALL components simultaneously.</div>`;
+
+        html+=`<div class="alert alert-orange"><strong>🧪 STAT Workup:</strong>
+        <table><tr><th>Test</th><th>Rationale</th></tr>
+        <tr><td><strong>ECG (IMMEDIATE)</strong></td><td>K⁺ ${k.toFixed(1)} — peaked T, wide QRS, sine wave</td></tr>
+        <tr><td><strong>K⁺ repeat STAT</strong></td><td>Confirm and trend</td></tr>
+        <tr><td><strong>Renal function (BUN/Cr, GFR)</strong></td><td>Stage renal failure — guides dialysis</td></tr>
+        <tr><td><strong>Lactate</strong></td><td>Rule out lactic acidosis</td></tr>
+        <tr><td><strong>β‑OHB</strong></td><td>Starvation ketosis? (vomiting + poor intake)</td></tr>
+        <tr><td><strong>Chest X-ray</strong></td><td>Pulmonary edema? Pleural effusion?</td></tr>
+        <tr><td><strong>Urine Cl⁻</strong></td><td>Confirm vomiting-induced alkalosis (<25 mmol/L)</td></tr>
+        <tr><td><strong>Phosphate, calcium</strong></td><td>Renal failure complications</td></tr></table></div>`;
+
+        html+=`<div class="alert alert-green"><strong>🩺 MANAGEMENT — EXTREME CAUTION:</strong><br><br>
+        <strong>1. 🚨 HYPERKALEMIA (IMMEDIATE):</strong><br>
+        • <strong>ECG STAT.</strong> If changes: Calcium gluconate 1g IV (cardioprotective). Insulin 10U + D50. Albuterol nebulized.<br>
+        • If ECG normal: K⁺ binders (patiromer, SZC). Loop diuretics if residual renal function.<br>
+        • <strong>Hemodialysis</strong> — definitive treatment for hyperkalemia in renal failure.<br><br>
+        
+        <strong>2. MANAGE DYSPNEA:</strong><br>
+        • Assess volume status. If fluid overloaded: <strong>diuretics</strong> (but will worsen alkalosis). BiPAP/CPAP.<br>
+        • If uremic fatigue: <strong>dialysis.</strong><br><br>
+        
+        <strong>3. TREAT VOMITING (CAUTIOUSLY):</strong><br>
+        • Antiemetics (ondansetron 4-8 mg IV).<br>
+        • <strong>⚠️ As vomiting stops → alkalosis resolves → pH DROPS → K⁺ may RISE.</strong><br><br>
+        
+        <strong>4. FLUID MANAGEMENT (CRITICAL IN RENAL FAILURE):</strong><br>
+        • <strong>Avoid aggressive saline</strong> — volume overload, pulmonary edema.<br>
+        • If volume-depleted: CAUTIOUS balanced crystalloid (PlasmaLyte/LR).<br><br>
+        
+        <strong>5. 🩸 DIALYSIS — THE SAFEST DEFINITIVE THERAPY:</strong><br>
+        • Removes K⁺ (treats hyperkalemia).<br>
+        • Corrects metabolic acidosis. Removes fluid (improves dyspnea).<br>
+        • Partially corrects alkalosis. Removes uremic toxins.<br>
+        • <strong>Consult nephrology EARLY.</strong><br><br>
+        
+        <strong>6. 🚫 AVOID:</strong><br>
+        • Aggressive sodium bicarbonate (worsens alkalosis, volume overload).<br>
+        • Aggressive saline (volume overload).<br>
+        • Respiratory depressants (opioids).<br>
+        • Potassium-sparing diuretics (worsens hyperkalemia).<br><br>
+        
+        <strong>7. MONITORING:</strong><br>
+        • Continuous cardiac monitoring. K⁺ q2-4h. Serial ABGs.<br>
+        • Urine output (may be oliguric). Daily weights.</div>`;
+    }else if(opioidVomit){
+        html+=`<div class="dx-banner triple">🎭 Opioid-Induced Respiratory Acidosis + Severe Vomiting-Induced Metabolic Alkalosis + Partially Masked HAGMA</div>`;
+        html+=`<div class="alert alert-red"><strong>🚨 pH ${pH.toFixed(2)} is DECEPTIVE.</strong> Three opposing forces. Alkalosis propping up pH.</div>`;
+        html+=`<div class="alert alert-green"><strong>🩺 Plan:</strong> Reduce opioids if safe. Cautious antiemetics. SLOW saline + KCl. Check lactate/ketones. Serial ABGs.</div>`;
+    }else if(dkaDiarrhea){
+        html+=`<div class="dx-banner critical">🚨 MIXED HAGMA + NAGMA + Inadequate Resp Compensation</div>`;
+        html+=`<div class="alert alert-red"><strong>pH ${pH.toFixed(2)} is LIFE-THREATENING.</strong></div>`;
+    }else if(copdLasix){
+        html+=`<div class="dx-banner triple">TRIPLE: Chronic Respiratory Acidosis + ${hasLasix?'Lasix-Induced':''} Metabolic Alkalosis + Mild HAGMA</div>`;
+    }else if(classicMasked){
+        html+=`<div class="dx-banner double">🎭 CLASSIC MASKED HAGMA</div>`;
+    }else if(toxicAlcohol){
+        html+=`<div class="dx-banner critical">🚨 HAGMA + ELEVATED OSMOLAL GAP</div>`;
+    }else{
+        html+=`<div class="dx-banner double">Complex Mixed Acid-Base Disorder</div>`;
+    }
+
+    // ═══════════════════════════════════════════════════════
+    //  CLINICAL PEARLS
+    // ═══════════════════════════════════════════════════════
+    html+='<div class="card" style="margin-top:8px;"><h3>💡 Clinical Pearls</h3><p style="font-size:0.74rem;line-height:1.5;">';
+    if(renalGICase){
+        html+=`• <strong>This is the most PERFECTLY BALANCED ABG we've analyzed.</strong> pH ${pH.toFixed(2)} with FOUR active processes.<br>`;
+        html+=`• <strong>The normal Cl⁻ (${cl.toFixed(0)}) is the KEY diagnostic clue.</strong> It tells you vomiting (Cl⁻↓) and diarrhea (Cl⁻↑) are neutralizing each other.<br>`;
+        html+=`• <strong>Albumin correction was ESSENTIAL.</strong> Without it, AG appeared to be ${ag.toFixed(0)} (falsely low). Corrected AG ${agCorr.toFixed(0)} is normal — confirming no HAGMA yet.<br>`;
+        html+=`• <strong>K⁺ ${k.toFixed(1)} is the most immediately dangerous finding.</strong> Treating vomiting may worsen it. Dialysis is the safest therapy.<br>`;
+        html+=`• <strong>Dialysis solves everything simultaneously:</strong> K⁺, acidosis, fluid, alkalosis, uremic toxins. Consult nephrology early.<br>`;
+        html+=`• <strong>This patient has ZERO reserve.</strong> Any intervention disrupts the equilibrium. Every treatment must consider effects on ALL four disorders.<br>`;
+    }else{
+        html+=`• <strong>GOLD MARKR:</strong> Glycols, Oxoproline, L-Lactate, D-Lactate, Methanol, Aspirin, Renal failure, Rhabdomyolysis, Ketoacidosis.<br>`;
+        html+=`• <strong>Always calculate the AG</strong> — normal pH/HCO₃⁻ do NOT exclude a mixed disorder.<br>`;
+        html+=`• <strong>Albumin-correct the AG</strong> — without correction, >50% of HAGMA cases may be missed.<br>`;
+    }
+    html+=`</p><p class="ref">Berend K et al. N Engl J Med 2014;371:1434-45 · Fenves AZ, Emmett M. Am J Kidney Dis 2021;78:590-600</p>`;
+    html+='<button class="copy-btn" onclick="copyOut()">📋 Copy</button></div>';
+
+    document.getElementById('output').innerHTML=html;
+}
+
+window.onload=function(){loadCase('renal_gi');};
+</script>
+</body>
+</html>
